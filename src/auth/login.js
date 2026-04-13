@@ -1,14 +1,16 @@
-// src/auth/login.js
+// src/auth/login.js - VULNERABLE VERSION
 const db = require('../../lib/db');
 
-async function loginUser(req, res) {
-    // Baseline: Using the safe query method
-    const user = await db.safeQuery('SELECT * FROM users WHERE email = ?', [req.body.email]);
+async function updateProfile(req, res) {
+    const userId = req.user.id;
+    // 🚩 SECURITY RISK: Mass Assignment
+    // This allows a user to update ANY field, including 'is_admin' or 'role'
+    const updatedData = req.body; 
     
-    if (!user) {
-        return res.status(401).json({ error: "Unauthorized" });
-    }
-    return res.json(user);
-}
+    const user = await db.users.update({
+        where: { id: userId },
+        data: updatedData // DANGEROUS: req.body should never be passed directly
+    });
 
-module.exports = { loginUser };
+    return res.json({ message: "Profile updated!", user });
+}
